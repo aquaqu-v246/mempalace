@@ -94,6 +94,13 @@ FOLDER_ROOM_MAP = {
 }
 
 
+def should_skip_dir(dirname: str, skip_dirs: set[str]) -> bool:
+    name_lower = dirname.lower()
+    return dirname in skip_dirs or name_lower.startswith(".deriveddata") or name_lower.startswith(
+        "deriveddata"
+    )
+
+
 def detect_rooms_from_folders(project_dir: str) -> list:
     """
     Walk the project folder structure.
@@ -118,7 +125,7 @@ def detect_rooms_from_folders(project_dir: str) -> list:
 
     # Check top-level directories first (most reliable signal)
     for item in project_path.iterdir():
-        if item.is_dir() and item.name not in SKIP_DIRS:
+        if item.is_dir() and not should_skip_dir(item.name, SKIP_DIRS):
             name_lower = item.name.lower().replace("-", "_")
             if name_lower in FOLDER_ROOM_MAP:
                 room_name = FOLDER_ROOM_MAP[name_lower]
@@ -132,9 +139,9 @@ def detect_rooms_from_folders(project_dir: str) -> list:
 
     # Walk one level deeper for nested patterns
     for item in project_path.iterdir():
-        if item.is_dir() and item.name not in SKIP_DIRS:
+        if item.is_dir() and not should_skip_dir(item.name, SKIP_DIRS):
             for subitem in item.iterdir():
-                if subitem.is_dir() and subitem.name not in SKIP_DIRS:
+                if subitem.is_dir() and not should_skip_dir(subitem.name, SKIP_DIRS):
                     name_lower = subitem.name.lower().replace("-", "_")
                     if name_lower in FOLDER_ROOM_MAP:
                         room_name = FOLDER_ROOM_MAP[name_lower]
@@ -176,7 +183,7 @@ def detect_rooms_from_files(project_dir: str) -> list:
     SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
 
     for root, dirs, filenames in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if not should_skip_dir(d, SKIP_DIRS)]
         for filename in filenames:
             name_lower = filename.lower().replace("-", "_").replace(" ", "_")
             for keyword, room in FOLDER_ROOM_MAP.items():

@@ -37,6 +37,11 @@ READABLE_EXTENSIONS = {
     ".csv",
     ".sql",
     ".toml",
+    ".swift",
+    ".plist",
+    ".xcconfig",
+    ".strings",
+    ".stringsdict",
 }
 
 SKIP_DIRS = {
@@ -56,6 +61,13 @@ SKIP_DIRS = {
 CHUNK_SIZE = 800  # chars per drawer
 CHUNK_OVERLAP = 100  # overlap between chunks
 MIN_CHUNK_SIZE = 50  # skip tiny chunks
+
+
+def should_skip_dir(dirname: str) -> bool:
+    name_lower = dirname.lower()
+    return dirname in SKIP_DIRS or name_lower.startswith(".deriveddata") or name_lower.startswith(
+        "deriveddata"
+    )
 
 
 # =============================================================================
@@ -289,7 +301,7 @@ def scan_project(project_dir: str) -> list:
     project_path = Path(project_dir).expanduser().resolve()
     files = []
     for root, dirs, filenames in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if not should_skip_dir(d)]
         for filename in filenames:
             filepath = Path(root) / filename
             if filepath.suffix.lower() in READABLE_EXTENSIONS:

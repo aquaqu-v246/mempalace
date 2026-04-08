@@ -420,6 +420,11 @@ READABLE_EXTENSIONS = {
     ".rb",
     ".go",
     ".rs",
+    ".swift",
+    ".plist",
+    ".xcconfig",
+    ".strings",
+    ".stringsdict",
 }
 
 SKIP_DIRS = {
@@ -435,6 +440,13 @@ SKIP_DIRS = {
     "coverage",
     ".mempalace",
 }
+
+
+def should_skip_dir(dirname: str) -> bool:
+    name_lower = dirname.lower()
+    return dirname in SKIP_DIRS or name_lower.startswith(".deriveddata") or name_lower.startswith(
+        "deriveddata"
+    )
 
 
 # ==================== CANDIDATE EXTRACTION ====================
@@ -821,7 +833,7 @@ def scan_for_detection(project_dir: str, max_files: int = 10) -> list:
     all_files = []
 
     for root, dirs, filenames in os.walk(project_path):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        dirs[:] = [d for d in dirs if not should_skip_dir(d)]
         for filename in filenames:
             filepath = Path(root) / filename
             ext = filepath.suffix.lower()
